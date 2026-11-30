@@ -4,7 +4,13 @@
 
 # Emberfist — Duel at the Lantern Court
 
-A complete original two-player fighting game that runs offline in a desktop browser from static files. Two fighters on one screen, health bars, moves with distinct reach and recovery, block, hit-stop, best-of-3 rounds, a 60-second timer, and a KO winner screen.
+A complete original two-player fighting game that runs offline in a desktop browser from static files. Two fighters on one screen, health bars, moves with distinct reach and recovery, block, hit-stop, best-of-3 rounds, a 60-second timer, and a KO winner screen — **built like LEGO**: blocky minifigure fighters with yellow faces and studs, a courtyard built from bricks, and a minifigure crowd watching from the terrace.
+
+## The look
+
+Every fighter is a LEGO minifigure: a brick torso with studs on the shoulders, a yellow face with a printed smile (angry brows while attacking), Bara's flame topknot and beard, Kirana's long black hair and moon hairpin, and a ribbon of brick segments trailing behind her. The court is brick-built too — a five-course brick wall, a baseplate floor with studs, brick lanterns, a brick-framed gong, and a terrace of minifigures.
+
+The title screen is a LEGO scene of Bara and Kirana duelling in the lantern court, and every signature move has its own LEGO cinematic: when Forge Slam, Ember Uppercut, Moon Spiral or Crescent Kick lands, the fight freezes for a beat while the move's art plays in a framed panel (each with its own caption baked into the art).
 
 ## The story
 
@@ -25,6 +31,9 @@ Every move has its own startup, active and recovery frames, reach, damage and kn
 - **Lantern Taunt** — hold nothing, press T (P1) or O (P2): your fighter shows off and gains a big chunk of Ember — but stands wide open for 42 frames.
 - **Lantern Break** — the hanging lanterns at the stage edges are breakable. Knock your rival into one and it shatters, dropping an Ember Orb worth +30 Ember to whoever catches it.
 - **Last Ember** — below 25 health, your Ember builds twice as fast. A comeback is always on the table.
+- **Perfect Guard** — raise your block in the 6 frames before a hit lands and you turn it aside completely: no chip damage, +12 Ember, and a gold "PERFECT GUARD!" ring on the spot.
+- **Ember Overdrive** — throw your special with a full meter while below 25 health and it hits 1.5× as hard, with a longer splash cinematic and an "EMBER OVERDRIVE!" tag.
+- **Lantern's Blessing** — stand close to an unbroken lantern and it feeds you Ember, +1 every 30 frames, with a gold glint to show it working.
 - **Round Medals** — best of 3 rounds; a gold medal lights up under your health bar for every round you take.
 - **The Gong of Dawn** — the great gong behind the fighters shimmers whenever a launcher or special lands.
 
@@ -55,9 +64,11 @@ No network requests, no build step, no cookies — just static files.
 - `game/js/moves.js` — attack resolution: hitboxes, block, hit-stun, launch
 - `game/js/stage.js` — the Lantern Court: gong, crowd, breakable lanterns, Ember Orbs
 - `game/js/input.js` — keyboard and mouse input for both players
-- `game/js/render.js` — fighters, HUD, sparks, title and winner screens
+- `game/js/render.js` — minifigure fighters, HUD, sparks, title and winner screens, move splashes
 - `game/js/game.js` — the match: rounds, timer, hit-stop, physics
 - `game/js/main.js` — entry point: 60 fps loop and the `?scene=` debug hook
+- `game/title.webp` — the LEGO title art (Bara vs Kirana in the lantern court)
+- `game/splash-bara-forge-slam.webp`, `game/splash-bara-ember-uppercut.webp`, `game/splash-kirana-moon-spiral.webp`, `game/splash-kirana-crescent-kick.webp` — the four LEGO signature-move cinematics
 - `main.ts` — the hand-in program: copies `game/` + `screenshots/` to `/output` and writes `dossier.json`
 - `screenshots/` — real renders of the game's own code in a headless browser
 

@@ -76,10 +76,10 @@ export function endFrame(input) {
   input.anyKey = false;
 }
 
-// ?scene=title|fight|ko — deterministic starting scenes for screenshots and
-// testing. Returns 'title' when the parameter is absent.
+// ?scene=title|fight|ko|splash — deterministic starting scenes for
+// screenshots and testing. Returns 'title' when the parameter is absent.
 export function sceneFromUrl() {
   const params = new URLSearchParams(window.location.search);
   const scene = params.get('scene');
-  return scene === 'fight' || scene === 'ko' || scene === 'title' ? scene : 'title';
+  return scene === 'fight' || scene === 'ko' || scene === 'splash' || scene === 'title' ? scene : 'title';
 }

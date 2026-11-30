@@ -18,6 +18,9 @@ export function startMove(fighter, move) {
   fighter.moveT = 0;
   fighter.moveHitLanded = false;
   fighter.vx = 0;
+  // Ember Overdrive: a special thrown below 25 HP with a full meter hits
+  // half as hard again. The flag is spent when the move ends.
+  fighter.overdrive = move.id === 'special' && fighter.hp <= FIGHT.lastEmberHp;
   if (move.id === 'special') fighter.ember = 0; // the special spends the whole meter
   return true;
 }
@@ -55,7 +58,7 @@ export function boxesOverlap(a, b) {
 }
 
 // Resolve one attack frame against the defender. Returns 'hit' | 'blocked' |
-// 'whiff' | null (not active, or already landed this swing).
+// 'perfect' | 'whiff' | null (not active, or already landed this swing).
 // `onEvent` is called with a small event object the game loop turns into sparks,
 // hit-stop, screen shake and sound-free flashes.
 export function resolveAttack(attacker, defender, onEvent) {
@@ -68,6 +71,15 @@ export function resolveAttack(attacker, defender, onEvent) {
   const defenderBlocking = defender.state === 'block' || defender.blocking;
 
   if (defenderBlocking && defender.onGround) {
+    // Perfect Guard — the block went up in the last few frames before the
+    // hit landed: no chip damage, a burst of Ember for the defender, and
+    // the attacker gains nothing. The defender stays in block and can act.
+    if (defender.state === 'block' && defender.stateT <= FIGHT.perfectGuardWindow) {
+      addEmber(defender, emberGain(defender, FIGHT.perfectGuardEmber));
+      onEvent({ type: 'perfect', x: hitbox.x + (attacker.facing === 1 ? hitbox.w : 0),
+        y: hitbox.y + hitbox.h / 2, move, attacker, defender });
+      return 'perfect';
+    }
     const chip = Math.max(1, Math.round(move.damage * FIGHT.blockChip));
     defender.hp = Math.max(0, defender.hp - chip);
     defender.state = 'blockstun';
@@ -80,7 +92,10 @@ export function resolveAttack(attacker, defender, onEvent) {
     return 'blocked';
   }
 
-  defender.hp = Math.max(0, defender.hp - move.damage);
+  // Ember Overdrive: a full-meter special thrown below 25 HP hits half as
+  // hard again. Chip damage on a blocked special stays at the base value.
+  const dmg = Math.round(move.damage * (attacker.overdrive && move.id === 'special' ? FIGHT.overdriveDamageMult : 1));
+  defender.hp = Math.max(0, defender.hp - dmg);
   defender.state = 'hitstun';
   defender.stateT = 0;
   defender.flashT = 6;
@@ -92,7 +107,7 @@ export function resolveAttack(attacker, defender, onEvent) {
   addEmber(attacker, emberGain(attacker, move.ember));
   addEmber(defender, emberGain(defender, FIGHT.emberOnHurt));
   onEvent({ type: 'hit', x: hitbox.x + (attacker.facing === 1 ? hitbox.w : 0),
-    y: hitbox.y + hitbox.h / 2, move, attacker, defender });
+    y: hitbox.y + hitbox.h / 2, move, attacker, defender, damage: dmg });
   return 'hit';
 }
 
@@ -106,5 +121,6 @@ export function advanceMove(fighter) {
     fighter.stateT = 0;
     fighter.move = null;
     fighter.moveT = 0;
+    fighter.overdrive = false;
   }
 }

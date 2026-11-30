@@ -2,7 +2,7 @@
 // One job: boot the game and run it at 60 fps.
 
 import { makeGame, stepGame, pressStart } from './game.js';
-import { renderGame } from './render.js';
+import { renderGame, isTitleReady, isSplashReady } from './render.js';
 import { makeInput, attachInput, readControls, endFrame, sceneFromUrl, P1_KEYS, P2_KEYS } from './input.js';
 import { FIGHT } from './config.js';
 
@@ -59,6 +59,35 @@ if (scene === 'fight') {
   game.winner = game.p1;
   game.round = 3;
   game.phase = 'matchEnd';
+} else if (scene === 'splash') {
+  // A signature move mid-cinematic: Bara's Forge Slam has just landed and
+  // the splash holds the frame, so the screenshot catches the art.
+  pressStart(game);
+  game.phase = 'fight';
+  game.phaseT = 0;
+  game.fightBannerT = 0;
+  game.p1.x = 560;
+  game.p2.x = 700;
+  game.p1.hp = 78;
+  game.p2.hp = 64 - 24; // the slam already landed
+  game.p1.ember = 0;    // spent on the special
+  game.p2.ember = 82;
+  game.p1.roundsWon = 1;
+  game.p2.roundsWon = 0;
+  game.round = 2;
+  game.timer = 42;
+  game.p1.state = 'attack';
+  game.p1.stateT = 0;
+  game.p1.move = game.p1.def.moves.special;
+  game.p1.moveT = game.p1.move.startup + 2;
+  game.p1.moveHitLanded = true;
+  game.p2.state = 'hitstun';
+  game.p2.stateT = 0;
+  game.p2.flashT = 0;
+  game.p2._hitstun = 40;
+  game.splash = { key: 'bara-forge-slam', name: 'Forge Slam', fighter: 'BARA', overdrive: false, t: 0, max: 999999 };
+  game.sparks.push({ x: 680, y: 452, t: 4, max: 16, kind: 'special', angle: 0.7 });
+  game.hitStop = 999999; // freeze the frame so the screenshot catches the splash
 }
 
 attachInput(input, () => {
@@ -96,6 +125,8 @@ function frame(now) {
 window.__emberfist = {
   game,
   pressStart: () => pressStart(game),
+  titleReady: () => isTitleReady(),
+  splashReady: (key) => isSplashReady(key),
   state: () => ({
     phase: game.phase,
     round: game.round,

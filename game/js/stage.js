@@ -14,6 +14,15 @@ export function makeStage() {
     orbs: [],           // { x, y, vy, taken }
     gongRing: 0,        // frames of gong shimmer after a big hit lands near it
     crowdBounce: 0,
+    // Ember motes drifting up through the dusk — fixed pattern, no randomness,
+    // so the stage looks the same on every run.
+    motes: Array.from({ length: 26 }, (_, i) => ({
+      x: (i * 97 + 40) % 1280,
+      y: (i * 53 + 30) % 600,
+      s: 0.3 + (i % 5) * 0.14,
+      r: 1.5 + (i % 3) * 0.7,
+      a: 0.35 + (i % 4) * 0.15,
+    })),
   };
 }
 
@@ -65,6 +74,13 @@ export function updateStage(stage, dt) {
   }
   if (stage.gongRing > 0) stage.gongRing -= dt;
   stage.crowdBounce += dt;
+  // embers rise and drift, wrapping back to the floor
+  for (const m of stage.motes) {
+    m.y -= m.s * dt;
+    m.x += 0.12 * dt;
+    if (m.y < -4) { m.y = 604; m.x = (m.x + 173) % 1280; }
+    if (m.x > 1284) m.x -= 1284;
+  }
 }
 
 // ---- drawing ----
@@ -86,11 +102,11 @@ function drawLantern(ctx, lantern) {
   const x = lantern.x + swing;
   const y = lantern.y;
   // glow
-  const glow = ctx.createRadialGradient(x, y, 4, x, y, 74);
-  glow.addColorStop(0, 'rgba(255,179,71,0.55)');
+  const glow = ctx.createRadialGradient(x, y, 4, x, y, 86);
+  glow.addColorStop(0, 'rgba(255,179,71,0.68)');
   glow.addColorStop(1, 'rgba(255,179,71,0)');
   ctx.fillStyle = glow;
-  ctx.fillRect(x - 74, y - 74, 148, 148);
+  ctx.fillRect(x - 86, y - 86, 172, 172);
   // string
   ctx.strokeStyle = '#3a2430';
   ctx.lineWidth = 2;
@@ -98,7 +114,8 @@ function drawLantern(ctx, lantern) {
   ctx.moveTo(lantern.x, y - 110);
   ctx.lineTo(x, y - 30);
   ctx.stroke();
-  // paper lantern body
+  // a LEGO lantern: a stack of round bricks with a glowing core, a stud
+  // on top, and brick caps above and below
   ctx.fillStyle = '#ff5a3c';
   ctx.beginPath();
   ctx.ellipse(x, y, 26, 32, 0, 0, Math.PI * 2);
@@ -111,39 +128,49 @@ function drawLantern(ctx, lantern) {
   ctx.beginPath();
   ctx.ellipse(x, y, 8, 13, 0, 0, Math.PI * 2);
   ctx.fill();
-  // ribs
+  // mortar rings between the brick courses
   ctx.strokeStyle = 'rgba(120,30,20,0.7)';
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 2;
   for (const dy of [-16, 0, 16]) {
     ctx.beginPath();
     ctx.ellipse(x, y + dy, dy === 0 ? 26 : 20, 4, 0, 0, Math.PI);
     ctx.stroke();
   }
-  // caps
+  // brick caps, and a gold stud on top
   ctx.fillStyle = '#e8b64c';
   ctx.fillRect(x - 10, y - 36, 20, 7);
   ctx.fillRect(x - 10, y + 29, 20, 7);
+  ctx.fillRect(x - 5, y - 43, 10, 7);
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  ctx.fillRect(x - 5, y - 43, 10, 2);
 }
 
 function drawGong(ctx, stage) {
   const cx = 640;
   const cy = 236;
-  // wooden frame
-  ctx.strokeStyle = '#5a2f1c';
-  ctx.lineWidth = 14;
-  ctx.beginPath();
-  ctx.moveTo(cx - 92, 140);
-  ctx.lineTo(cx - 92, 330);
-  ctx.moveTo(cx + 92, 140);
-  ctx.lineTo(cx + 92, 330);
-  ctx.stroke();
-  ctx.strokeStyle = '#7a4526';
-  ctx.lineWidth = 10;
-  ctx.beginPath();
-  ctx.moveTo(cx - 100, 140);
-  ctx.lineTo(cx + 100, 140);
-  ctx.stroke();
-  // the gong disc
+  // the frame, built from bricks: two columns of stacked bricks and a
+  // beam across the top, each with studs
+  for (const px of [cx - 92, cx + 92]) {
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#5a2f1c' : '#7a4526';
+      ctx.fillRect(px - 12, 146 + i * 46, 24, 44);
+      ctx.strokeStyle = 'rgba(24,12,24,0.5)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px - 12, 146 + i * 46, 24, 44);
+    }
+    ctx.fillStyle = '#e8b64c';
+    ctx.fillRect(px - 5, 139, 10, 7);
+  }
+  ctx.fillStyle = '#7a4526';
+  ctx.fillRect(cx - 100, 134, 200, 12);
+  ctx.strokeStyle = 'rgba(24,12,24,0.5)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(cx - 100, 134, 200, 12);
+  for (const sx of [cx - 60, cx - 10, cx + 40]) {
+    ctx.fillStyle = '#e8b64c';
+    ctx.fillRect(sx, 127, 10, 7);
+  }
+  // the gong disc — a gold round tile with a centre stud
   const ring = stage.gongRing > 0 ? Math.sin(stage.gongRing * 0.35) * 3 : 0;
   const g = ctx.createRadialGradient(cx - 18, cy - 20, 8, cx, cy, 78 + ring);
   g.addColorStop(0, '#ffe9a8');
@@ -161,7 +188,14 @@ function drawGong(ctx, stage) {
   ctx.beginPath();
   ctx.arc(cx, cy, 26, 0, Math.PI * 2);
   ctx.stroke();
-  // hanging mallet
+  ctx.fillStyle = '#ffe9a8';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 10, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#5a3a10';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  // hanging mallet — a brick head on a string
   ctx.strokeStyle = '#3a2430';
   ctx.lineWidth = 3;
   ctx.beginPath();
@@ -169,28 +203,43 @@ function drawGong(ctx, stage) {
   ctx.lineTo(cx + 104, 268);
   ctx.stroke();
   ctx.fillStyle = '#d94f2b';
-  ctx.beginPath();
-  ctx.arc(cx + 104, 276, 11, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.fillRect(cx + 104 - 8, 268, 16, 14);
+  ctx.strokeStyle = 'rgba(24,12,24,0.5)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(cx + 104 - 8, 268, 16, 14);
 }
 
 function drawCrowd(ctx, stage) {
-  // silhouette crowd on a raised terrace behind the fighters, bobbing with
-  // the fight — kept high so it never merges with the fighters' bodies
+  // a terrace of LEGO minifigures watching the fight — yellow heads with
+  // studs, bright brick torsos, bobbing with the fight; kept high so they
+  // never merge with the fighters' bodies
   const railY = 542;
-  ctx.fillStyle = PALETTE.crowd;
   const bounce = Math.sin(stage.crowdBounce * 0.06) * 2;
+  // dusty, muted brick tones — the crowd reads as a festival audience
+  // without out-shouting the two fighters in front of it
+  const COLORS = ['#a85a4a', '#5a7aa8', '#5a9a6a', '#b8a05a', '#a87a3a', '#7a6aa8', '#b06a8a'];
   for (let i = 0; i < 22; i++) {
     const x = 20 + i * 58 + (i % 3) * 7;
     const h = 26 + ((i * 37) % 20);
     const bob = (i % 4 === 0) ? bounce : 0;
+    // torso, a bright brick
+    ctx.fillStyle = COLORS[i % COLORS.length];
+    ctx.fillRect(x - 15, railY - h + 6 + bob, 30, h);
+    ctx.strokeStyle = 'rgba(24,12,24,0.4)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x - 15, railY - h + 6 + bob, 30, h);
+    // head, yellow, with a stud
+    ctx.fillStyle = '#e8c93d';
     ctx.beginPath();
     ctx.arc(x, railY - h - 4 + bob, 12, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillRect(x - 15, railY - h + 6 + bob, 30, h);
+    ctx.strokeStyle = 'rgba(24,12,24,0.4)';
+    ctx.stroke();
+    ctx.fillStyle = '#e8b64c';
+    ctx.fillRect(x - 5, railY - h - 20 + bob, 10, 5);
   }
   // terrace rail
-  ctx.fillStyle = '#1c1024';
+  ctx.fillStyle = PALETTE.crowd;
   ctx.fillRect(0, railY, ARENA.width, 8);
   ctx.fillStyle = '#4a2c3d';
   ctx.fillRect(0, railY, ARENA.width, 3);
@@ -228,14 +277,40 @@ export function drawStage(ctx, stage) {
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, ARENA.width, ARENA.floorY + 2);
   drawStars(ctx);
+  // the sun has just set behind the court: a low ember glow behind the gong
+  const sun = ctx.createRadialGradient(640, 330, 20, 640, 330, 340);
+  sun.addColorStop(0, 'rgba(255,122,40,0.30)');
+  sun.addColorStop(0.6, 'rgba(255,122,40,0.10)');
+  sun.addColorStop(1, 'rgba(255,122,40,0)');
+  ctx.fillStyle = sun;
+  ctx.fillRect(240, 0, 800, ARENA.floorY);
   drawGong(ctx, stage);
-  // back wall band
-  ctx.fillStyle = '#2c1830';
-  ctx.fillRect(0, ARENA.floorY - 140, ARENA.width, 140);
-  ctx.fillStyle = '#3a2138';
-  ctx.fillRect(0, ARENA.floorY - 140, ARENA.width, 6);
+  // ember motes drifting up through the dusk
+  for (const m of stage.motes) {
+    ctx.fillStyle = `rgba(255,179,71,${m.a})`;
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // back wall, built from LEGO bricks — five courses of warm bricks with
+  // a gold trim along the top, so the court reads as a brick build
+  const wallTop = ARENA.floorY - 140, wallH = 140;
+  const brickH = 28, brickW = 68;
+  const tones = ['#8a4a30', '#9a5638', '#7a3f26', '#a85c40'];
+  for (let row = 0; row < Math.ceil(wallH / brickH); row++) {
+    const y = wallTop + row * brickH;
+    const off = (row % 2) * (brickW / 2);
+    for (let bx = -brickW; bx < ARENA.width + brickW; bx += brickW) {
+      const x = bx + off;
+      const tone = tones[(row * 7 + Math.floor(bx / brickW) + 20) % tones.length];
+      ctx.fillStyle = tone;
+      ctx.fillRect(x + 2, y + 2, brickW - 4, brickH - 4);
+    }
+  }
+  ctx.fillStyle = '#e8b64c';
+  ctx.fillRect(0, wallTop, ARENA.width, 6);
   drawCrowd(ctx, stage);
-  // courtyard floor
+  // courtyard floor: a LEGO baseplate — flat plates with a grid of studs
   const floor = ctx.createLinearGradient(0, ARENA.floorY, 0, ARENA.height);
   floor.addColorStop(0, PALETTE.floorTop);
   floor.addColorStop(1, PALETTE.floorBottom);
@@ -247,14 +322,18 @@ export function drawStage(ctx, stage) {
   ctx.moveTo(0, ARENA.floorY);
   ctx.lineTo(ARENA.width, ARENA.floorY);
   ctx.stroke();
-  // stone seams
-  ctx.strokeStyle = 'rgba(0,0,0,0.25)';
-  ctx.lineWidth = 2;
-  for (let x = 90; x < ARENA.width; x += 130) {
-    ctx.beginPath();
-    ctx.moveTo(x, ARENA.floorY + 8);
-    ctx.lineTo(x - 24, ARENA.height);
-    ctx.stroke();
+  // baseplate studs, staggered row by row
+  for (let y = ARENA.floorY + 22, r = 0; y < ARENA.height - 8; y += 34, r++) {
+    for (let x = 18 + (r % 2) * 22; x < ARENA.width; x += 44) {
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
+      ctx.beginPath();
+      ctx.arc(x, y, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.beginPath();
+      ctx.arc(x - 1, y - 1, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   // hanging lanterns at the edges
   for (const lantern of stage.lanterns) drawLantern(ctx, lantern);

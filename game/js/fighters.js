@@ -103,6 +103,7 @@ export function makeFighter(defId, x, facing) {
     onGround: true,
     walkPhase: 0,       // walk-cycle animation phase
     flashT: 0,          // white flash frames after being hit
+    overdrive: false,   // true while an Ember Overdrive special is in flight
     koT: 0,
   };
 }

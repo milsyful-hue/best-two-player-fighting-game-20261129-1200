@@ -1,8 +1,9 @@
 // game.js — the match itself: state machine, rounds, timer, hit-stop, physics.
 // One job: run the fight. Drawing lives in render.js, hits in moves.js.
 
-import { ARENA, FIGHT } from './config.js';
+import { ARENA, FIGHT, SPLASH_ART } from './config.js';
 import { makeFighter, addEmber, emberGain } from './fighters.js';
+import { isSplashReady } from './render.js';
 import { startMove, resolveAttack, advanceMove, bodyBox, boxesOverlap } from './moves.js';
 import { makeStage, resetStageForRound, checkLanternBreak, updateOrbs, updateStage } from './stage.js';
 import * as stageModule from './stage.js';
@@ -22,6 +23,7 @@ export function makeGame() {
     hitStop: 0,
     shake: 0,
     sparks: [],            // { x, y, t, max, kind, angle }
+    splash: null,          // { key, name, fighter, overdrive, t, max } while a move cinematic plays
     fightBannerT: 0,
     roundEndText: '',
     winner: null,
@@ -54,6 +56,7 @@ function startRound(game) {
   game.timer = ARENA.roundTime;
   game.timerAcc = 0;
   game.sparks = [];
+  game.splash = null;
   game.phase = 'intro';
   game.phaseT = 0;
   logEvent(game, `round ${game.round} begins`);
@@ -62,6 +65,7 @@ function startRound(game) {
 function endRound(game, winner, reason) {
   winner.roundsWon += 1;
   game.roundEndText = `${winner.def.name} takes round ${game.round} — ${reason}`;
+  game.splash = null; // the K.O. banner takes over from any splash
   logEvent(game, game.roundEndText);
   const loser = winner === game.p1 ? game.p2 : game.p1;
   loser.state = 'ko';
@@ -86,12 +90,36 @@ function handleFightEvent(game, ev) {
     game.shake = ev.move.id === 'special' ? 14 : 6;
     addSpark(game, ev.move.id === 'special' ? 'special' : 'hit', ev.x, ev.y);
     if (ev.move.id === 'special' || ev.move.id === 'launcher') game.stage.gongRing = 40;
-    logEvent(game, `${ev.attacker.def.name}'s ${ev.move.name} hits ${ev.defender.def.name} for ${ev.move.damage}`);
+    if (ev.attacker.overdrive && ev.move.id === 'special') {
+      logEvent(game, `EMBER OVERDRIVE! ${ev.attacker.def.name}'s ${ev.move.name} erupts for ${ev.damage}`);
+    } else {
+      logEvent(game, `${ev.attacker.def.name}'s ${ev.move.name} hits ${ev.defender.def.name} for ${ev.damage}`);
+    }
+    // Signature-move splash: the fight holds for a cinematic beat while the
+    // move's art plays. Only when the art has actually loaded; otherwise the
+    // hit plays out normally with sparks and hit-stop alone.
+    const splashKey = SPLASH_ART[`${ev.attacker.def.id}-${ev.move.id}`];
+    if (splashKey && isSplashReady(splashKey)) {
+      game.splash = {
+        key: splashKey,
+        name: ev.move.name,
+        fighter: ev.attacker.def.name,
+        overdrive: !!ev.attacker.overdrive,
+        t: 0,
+        max: ev.attacker.overdrive ? FIGHT.splashOverdriveFrames : FIGHT.splashFrames,
+      };
+      logEvent(game, `${ev.attacker.def.name} unleashes ${ev.move.name}!`);
+    }
   } else if (ev.type === 'blocked') {
     game.hitStop = 3;
     game.shake = 2;
     addSpark(game, 'block', ev.x, ev.y);
     logEvent(game, `${ev.defender.def.name} blocks ${ev.attacker.def.name}'s ${ev.move.name}`);
+  } else if (ev.type === 'perfect') {
+    game.hitStop = 3;
+    game.shake = 2;
+    addSpark(game, 'perfect', ev.x, ev.y);
+    logEvent(game, `PERFECT GUARD! ${ev.defender.def.name} turns aside ${ev.attacker.def.name}'s ${ev.move.name} (+${FIGHT.perfectGuardEmber} Ember)`);
   }
 }
 
@@ -239,6 +267,15 @@ export function stepGame(game, controls) {
   }
 
   // ---- fight phase ----
+  // Cinematic splash: the fight holds its breath while the move art plays.
+  // The stage keeps animating and sparks keep burning; fighters, timer and
+  // physics wait until the splash ends.
+  if (game.splash) {
+    game.splash.t += 1;
+    if (game.splash.t >= game.splash.max) game.splash = null;
+    return;
+  }
+
   if (game.fightBannerT > 0) game.fightBannerT -= 1;
 
   // hit-stop freezes everything except the spark animation
@@ -285,6 +322,22 @@ export function stepGame(game, controls) {
     addSpark(game, 'orb', orb.x, orb.y);
     logEvent(game, `${fighter.def.name} catches an Ember Orb (+${FIGHT.emberOrb} Ember)`);
   });
+
+  // Lantern's Blessing: standing close to an unbroken lantern slowly feeds
+  // your Ember Meter — the court rewards holding your ground. A gold glint
+  // marks each tick; nothing is logged, so the event log stays readable.
+  if (game.time % FIGHT.blessingEvery === 0) {
+    for (const f of [game.p1, game.p2]) {
+      if (f.state === 'ko' || f.ember >= FIGHT.maxEmber) continue;
+      for (const lantern of game.stage.lanterns) {
+        if (!lantern.broken && Math.abs(f.x - lantern.x) < FIGHT.blessingRange) {
+          addEmber(f, emberGain(f, FIGHT.blessingEmber));
+          addSpark(game, 'orb', f.x, f.y - f.def.height - 12);
+          break;
+        }
+      }
+    }
+  }
 
   // KO or time-up ends the round
   if (game.p1.hp <= 0 || game.p2.hp <= 0) {

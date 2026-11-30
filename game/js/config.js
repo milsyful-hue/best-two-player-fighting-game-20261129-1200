@@ -28,21 +28,29 @@ export const FIGHT = {
   emberOrb: 30,         // Ember gained by catching a lantern Ember Orb
   lastEmberHp: 25,      // below this health, Ember builds twice as fast
   tauntFrames: 42,      // how long a taunt leaves you standing open
+  perfectGuardWindow: 6, // a block raised this many frames before a hit lands is a Perfect Guard
+  perfectGuardEmber: 12, // Ember a Perfect Guard pays the defender
+  overdriveDamageMult: 1.5, // Ember Overdrive: a full-meter special below 25 HP hits this much harder
+  splashFrames: 50,        // how long a move splash holds the fight (≈0.8 s)
+  splashOverdriveFrames: 70, // Overdrive splashes hold longer
+  blessingRange: 130,      // Lantern's Blessing: stand this close to an unbroken lantern…
+  blessingEvery: 30,       // …and gain Ember this often (frames)…
+  blessingEmber: 1,        // …this much Ember per tick
   koSlowFrames: 70,     // slow-motion beat after a KO before the winner screen
   roundIntroFrames: 95, // "ROUND 1 — FIGHT!" banner length
 };
 
 export const PALETTE = {
-  skyTop: '#1b1033',
-  skyMid: '#3b1d4e',
-  skyLow: '#7a2f45',
-  floorTop: '#4a2c3d',
-  floorBottom: '#241423',
-  floorLine: '#c98a4b',
+  skyTop: '#1e2a5e',    // deep night blue at the top of the court
+  skyMid: '#6a4a8a',    // festival purple
+  skyLow: '#ff9e45',    // bright orange horizon where the sun has just set
+  floorTop: '#9a7b52',  // tan LEGO baseplate
+  floorBottom: '#6a4a30',
+  floorLine: '#e8b64c',
   gongGold: '#e8b64c',
   gongRed: '#a83232',
   lanternGlow: '#ffb347',
-  crowd: '#160d1f',
+  crowd: '#1c1024',     // dark terrace rail behind the minifig crowd
   hudBack: '#120a18',
   hudFrame: '#e8b64c',
   p1Health: '#ff7847',
@@ -54,22 +62,34 @@ export const PALETTE = {
   spark: '#ffe066',
 };
 
-// A fighter's palette: two silhouettes the eye can tell apart at a glance.
+// Move splash art: which cinematic image plays when a signature move lands.
+// Keys are "<fighter id>-<move id>"; the files live in game/ beside index.html.
+export const SPLASH_ART = {
+  'bara-special': 'bara-forge-slam',
+  'bara-launcher': 'bara-ember-uppercut',
+  'kirana-special': 'kirana-moon-spiral',
+  'kirana-heavy': 'kirana-crescent-kick',
+};
+
+// A fighter's palette: LEGO minifigure colours — bright brick torsos,
+// yellow faces, dark legs and boots — so the two are told apart at a glance.
 export const FIGHTER_COLORS = {
   bara: {
-    skin: '#c98a5a',
-    cloth: '#d94f2b',   // ember-red smith's apron
-    clothDark: '#8f2f16',
-    trim: '#ffb347',
-    hair: '#2a1608',
+    skin: '#ffd23d',    // classic minifigure yellow
+    cloth: '#e8481f',   // bright red-orange smith's apron
+    clothDark: '#7a3a1a', // dark brown legs
+    boot: '#3a2418',    // dark brown boots
+    trim: '#ffb347',    // gold trim and studs
+    hair: '#ff7847',    // flame-orange topknot
     accent: '#ff7847',
   },
   kirana: {
-    skin: '#e8c39a',
-    cloth: '#2fa8a0',   // moon-teal dancer's sash
-    clothDark: '#14524e',
-    trim: '#bfe8ff',
-    hair: '#1c2a4a',
+    skin: '#ffd23d',    // classic minifigure yellow
+    cloth: '#2f6fd0',   // bright blue dancer's dress
+    clothDark: '#1a2a5e', // dark navy legs
+    boot: '#12203f',    // dark navy boots
+    trim: '#bfe8ff',    // pale blue trim and studs
+    hair: '#1a1a2a',    // long black hair
     accent: '#4fd8e8',
   },
 };
